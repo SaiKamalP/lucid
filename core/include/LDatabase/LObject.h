@@ -1,0 +1,138 @@
+#pragma once
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <unordered_map>
+
+#include <utils/SerializationUtility.h>
+
+#include "LBooleanField.h"
+#include "LByteField.h"
+#include "LDataType.h"
+#include "LDoubleField.h"
+#include "LFloatField.h"
+#include "LInt32Field.h"
+#include "LInt64Field.h"
+#include "betterIO/InputStream.h"
+
+namespace LDatabase {
+class LObject : public LDataType {
+  public:
+    void putField(const std::string &filedName, int32_t value) {
+        fields[filedName] = std::make_unique<LInt32Field>(value);
+    }
+
+    void putField(const std::string &filedName, int64_t value) {
+        fields[filedName] = std::make_unique<LInt64Field>(value);
+    }
+
+    void putField(const std::string &filedName, bool value) {
+        fields[filedName] = std::make_unique<LBooleanField>(value);
+    }
+
+    void putField(const std::string &filedName, float value) {
+        fields[filedName] = std::make_unique<LFloatField>(value);
+    }
+
+    void putField(const std::string &filedName, double value) {
+        fields[filedName] = std::make_unique<LDoubleField>(value);
+    }
+
+    void putField(const std::string &filedName, uint8_t value) {
+        fields[filedName] = std::make_unique<LByteField>(value);
+    }
+
+    void putField(const std::string &fieldName,
+                  std::unique_ptr<LObject> value) {
+        fields[fieldName] = std::move(value);
+    }
+
+    // getting fields
+    template <class T> T *getFieldAs(const std::string &name) const {
+        // @TODO(sai_kamal) how to handle errors?
+        auto it = fields.find(name);
+        // if (it == fields.end()) {
+        //     throw std::runtime_error("field not found: " + name);
+        // }
+        auto *ptr = dynamic_cast<T *>(it->second.get());
+        // if (!ptr) {
+        //     throw std::runtime_error("field has wrong type: " + name);
+        // }
+        return ptr;
+    }
+
+    // return raw value for the primitive fields
+    int32_t getInt32Value(const std::string &name) const {
+        return getFieldAs<LInt32Field>(name)->getValue();
+    }
+
+    int64_t getInt64Value(const std::string &name) const {
+        return getFieldAs<LInt64Field>(name)->getValue();
+    }
+
+    float getFloatValue(const std::string &name) const {
+        return getFieldAs<LFloatField>(name)->getValue();
+    }
+
+    double getDoubleValue(const std::string &name) const {
+        return getFieldAs<LDoubleField>(name)->getValue();
+    }
+
+    bool getBoolValue(const std::string &name) const {
+        return getFieldAs<LBooleanField>(name)->getValue();
+    }
+
+    uint8_t getByteValue(const std::string &name) const {
+        return getFieldAs<LByteField>(name)->getValue();
+    }
+
+    LObject &getLObject(const std::string &name) const {
+        return *getFieldAs<LObject>(name);
+    }
+
+    int getSize() override { return size; }
+
+    void computeSize() override {
+        size = 0;
+        for (auto &field : fields) {
+            std::unique_ptr<LDataType> &data = field.second;
+            data->computeSize();
+            size += data->getSize();
+        }
+    }
+
+    const Type getType() const override { return LDataType::Type::OBJECT_TYPE; }
+
+    void serialize(BetterIO::OutputStream &os) override {
+        SerializationUtility::writeInt16(os, fields.size());
+
+        for (auto &field : fields) {
+            const std::string &fieldName = field.first;
+            SerializationUtility::writeShortString(os, fieldName);
+
+            const std::unique_ptr<LDataType> &data = field.second;
+            SerializationUtility::writeByte(os, (uint8_t)data->getType());
+            data->serialize(os);
+        }
+    }
+
+    static std::unique_ptr<LObject> fromInputStream(BetterIO::InputStream &is){
+        std::unique_ptr<LObject> result=std::make_unique<LObject>();
+
+        int num_fields=SerializationUtility::readInt16(is);
+        for(int i=0;i<num_fields;i++){
+            const std::string &fieldName=SerializationUtility::readShortString(is);    
+
+            const Type &dataType=static_cast<Type>(SerializationUtility::readByte(is));
+            
+            result->fields[fieldName]=std::move(LDataType::fromInputStream(is, dataType)); 
+        }
+        return result;
+    }
+
+  private:
+    std::unordered_map<std::string, std::unique_ptr<LDataType>> fields;
+    int size;
+};
+} // namespace LDatabase
