@@ -8,8 +8,8 @@
 #include <utils/SerializationUtility.h>
 
 #include "LDataType.h"
-#include "LRawDataType.h"
 #include "LPrimitiveFields.h"
+#include "LRawDataType.h"
 
 #include <betterIO/InputStream.h>
 
@@ -25,8 +25,9 @@ class LObject : public LDataType {
     }
 
     void putBooleanField(const std::string &filedName, bool value) {
-        // Method name different because c++ thinks putField("key","stringValue"); 
-        // is a call to bool type as value insted of string type
+        // Method name different because c++ thinks
+        // putField("key","stringValue"); is a call to bool type as value insted
+        // of string type
         fields[filedName] = std::make_unique<LBooleanField>(value);
     }
 
@@ -43,7 +44,8 @@ class LObject : public LDataType {
     }
 
     void putField(const std::string &filedName, const std::string &value) {
-        fields[filedName] = std::make_unique<LRawDataType>(value.c_str(),value.size());
+        fields[filedName] =
+            std::make_unique<LRawDataType>(value.c_str(), value.size());
     }
 
     void putField(const std::string &fieldName,
@@ -51,18 +53,9 @@ class LObject : public LDataType {
         fields[fieldName] = std::move(value);
     }
 
-    // getting fields
-    template <class T> T *getFieldAs(const std::string &name) const {
-        // @TODO(sai_kamal) how to handle errors?
-        auto it = fields.find(name);
-        // if (it == fields.end()) {
-        //     throw std::runtime_error("field not found: " + name);
-        // }
-        auto *ptr = dynamic_cast<T *>(it->second.get());
-        // if (!ptr) {
-        //     throw std::runtime_error("field has wrong type: " + name);
-        // }
-        return ptr;
+    const std::unordered_map<std::string, std::unique_ptr<LDataType>> &
+    getFields() const {
+        return fields;
     }
 
     // return raw value for the primitive fields
@@ -93,8 +86,8 @@ class LObject : public LDataType {
     LObject &getLObject(const std::string &name) const {
         return *getFieldAs<LObject>(name);
     }
-    
-    const char* getStringValue(const std::string &name) const {
+
+    const char *getStringValue(const std::string &name) const {
         return getFieldAs<LRawDataType>(name)->getValue().data.get();
     }
 
@@ -124,21 +117,38 @@ class LObject : public LDataType {
         }
     }
 
-    static std::unique_ptr<LObject> fromInputStream(BetterIO::InputStream &is){
-        std::unique_ptr<LObject> result=std::make_unique<LObject>();
+    static std::unique_ptr<LObject> fromInputStream(BetterIO::InputStream &is) {
+        std::unique_ptr<LObject> result = std::make_unique<LObject>();
 
-        int num_fields=SerializationUtility::readInt16(is);
-        for(int i=0;i<num_fields;i++){
-            const std::string &fieldName=SerializationUtility::readShortString(is);    
+        int num_fields = SerializationUtility::readInt16(is);
+        for (int i = 0; i < num_fields; i++) {
+            const std::string &fieldName =
+                SerializationUtility::readShortString(is);
 
-            const Type &dataType=static_cast<Type>(SerializationUtility::readByte(is));
-            
-            result->fields[fieldName]=std::move(LDataType::fromInputStream(is, dataType)); 
+            const Type &dataType =
+                static_cast<Type>(SerializationUtility::readByte(is));
+
+            result->fields[fieldName] =
+                std::move(LDataType::fromInputStream(is, dataType));
         }
         return result;
     }
 
   private:
+    // getting fields
+    template <class T> T *getFieldAs(const std::string &name) const {
+        // @TODO(sai_kamal) how to handle errors?
+        auto it = fields.find(name);
+        // if (it == fields.end()) {
+        //     throw std::runtime_error("field not found: " + name);
+        // }
+        auto *ptr = dynamic_cast<T *>(it->second.get());
+        // if (!ptr) {
+        //     throw std::runtime_error("field has wrong type: " + name);
+        // }
+        return ptr;
+    }
+
     std::unordered_map<std::string, std::unique_ptr<LDataType>> fields;
     int size;
 };
