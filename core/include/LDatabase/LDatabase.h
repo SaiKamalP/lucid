@@ -1,3 +1,5 @@
+#pragma once
+
 #include "LDatabase/LObject.h"
 #include "betterIO/InputStream.h"
 #include "betterIO/OutputStream.h"

@@ -1,11 +1,8 @@
-#include "LDatabase/LRawDataType.h"
-#include <LDatabase/LBooleanField.h>
-#include <LDatabase/LByteField.h>
-#include <LDatabase/LDataType.h>
-#include <LDatabase/LDoubleField.h>
-#include <LDatabase/LFloatField.h>
-#include <LDatabase/LInt32Field.h>
-#include <LDatabase/LInt64Field.h>
+#include <LDatabase/LRawDataType.h>
+#include <LDatabase/LPrimitiveFields.h>
+#include <LDatabase/LArrayDataFields.h>
+#include <LDatabase/LArrayObjectField.h>
+
 #include <LDatabase/LObject.h>
 
 namespace LDatabase {
@@ -17,23 +14,24 @@ std::unique_ptr<LDataType> LDataType::fromInputStream(BetterIO::InputStream &is,
     if (isArrayType(type)) {
         switch (typeMask(type)) {
         case Type::INT32_TYPE:
-            field = ArrayIntField.fromInputStream(is);
+            field = LArrayInt32Field::fromInputStream(is);
             break;
         case Type::INT64_TYPE:
-            field = ArrayLongField.fromInputStream(is);
+            field = LArrayInt64Field::fromInputStream(is);
             break;
         case Type::FLOAT_TYPE:
-            field = ArrayFloatField.fromInputStream(is);
+            field = LArrayFloatField::fromInputStream(is);
             break;
         case Type::BOOLEAN_TYPE:
-            field = ArrayBooleanField.fromInputStream(is);
+            field = LArrayBooleanField::fromInputStream(is);
             break;
         case Type::OBJECT_TYPE:
-            field = ArrayObjectDataField.fromInputStream(is);
+            field = LArrayObjectField::fromInputStream(is);
             break;
         default:
-            throw new SerializationUtility.FileCorrupted("Unknown field type " +
-                                                         type);
+                // TODO(sai_kamal) throw an error?
+            break;
+
         }
         return field;
     }
@@ -64,8 +62,8 @@ std::unique_ptr<LDataType> LDataType::fromInputStream(BetterIO::InputStream &is,
         field = LRawDataType::fromInputStream(is);
         break;
     default:
-        throw new SerializationUtility.FileCorrupted("Unknown field type " +
-                                                     type);
+        // TODO(sai_kamal) throw an error?
+        break;
     }
     return field;
 }

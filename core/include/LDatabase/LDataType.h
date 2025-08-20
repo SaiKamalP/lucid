@@ -29,7 +29,7 @@ class LDataType {
 
     virtual void computeSize() {}
 
-    virtual int getSize();
+    virtual int getSizeBytes() = 0;
 
     static std::unique_ptr<LDataType> fromInputStream(BetterIO::InputStream &is,
                                                       const Type &type);
@@ -43,6 +43,12 @@ class LDataType {
         return static_cast<Type>(
             (uint8_t)(static_cast<uint8_t>(type) &
                       (static_cast<uint8_t>(LDataType::Type::ARRAY_TYPE) - 1)));
+    }
+
+    inline constexpr static Type toArrayType(const Type &type) {
+        return static_cast<Type>(
+            (static_cast<uint8_t>(type) |
+             static_cast<uint8_t>(LDataType::Type::ARRAY_TYPE)));
     }
 };
 } // namespace LDatabase

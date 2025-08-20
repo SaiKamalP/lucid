@@ -7,14 +7,10 @@
 
 #include <utils/SerializationUtility.h>
 
-#include "LBooleanField.h"
-#include "LByteField.h"
 #include "LDataType.h"
-#include "LDoubleField.h"
-#include "LFloatField.h"
-#include "LInt32Field.h"
-#include "LInt64Field.h"
-#include "betterIO/InputStream.h"
+#include "LPrimitiveFields.h"
+
+#include <betterIO/InputStream.h>
 
 namespace LDatabase {
 class LObject : public LDataType {
@@ -91,14 +87,14 @@ class LObject : public LDataType {
         return *getFieldAs<LObject>(name);
     }
 
-    int getSize() override { return size; }
+    int getSizeBytes() override { return size; }
 
     void computeSize() override {
         size = 0;
         for (auto &field : fields) {
             std::unique_ptr<LDataType> &data = field.second;
             data->computeSize();
-            size += data->getSize();
+            size += data->getSizeBytes();
         }
     }
 

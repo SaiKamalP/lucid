@@ -45,7 +45,7 @@ class LRawDataType : public LDataType {
         this->value = std::move(data);
     }
 
-    int getSize() override {
+    int getSizeBytes() override {
         //@TODO(sai_kamal) magic number
         return 4 + value->size;
     }
