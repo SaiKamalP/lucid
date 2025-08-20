@@ -8,6 +8,7 @@
 #include <utils/SerializationUtility.h>
 
 #include "LDataType.h"
+#include "LRawDataType.h"
 #include "LPrimitiveFields.h"
 
 #include <betterIO/InputStream.h>
@@ -23,7 +24,9 @@ class LObject : public LDataType {
         fields[filedName] = std::make_unique<LInt64Field>(value);
     }
 
-    void putField(const std::string &filedName, bool value) {
+    void putBooleanField(const std::string &filedName, bool value) {
+        // Method name different because c++ thinks putField("key","stringValue"); 
+        // is a call to bool type as value insted of string type
         fields[filedName] = std::make_unique<LBooleanField>(value);
     }
 
@@ -37,6 +40,10 @@ class LObject : public LDataType {
 
     void putField(const std::string &filedName, uint8_t value) {
         fields[filedName] = std::make_unique<LByteField>(value);
+    }
+
+    void putField(const std::string &filedName, const std::string &value) {
+        fields[filedName] = std::make_unique<LRawDataType>(value.c_str(),value.size());
     }
 
     void putField(const std::string &fieldName,
@@ -85,6 +92,10 @@ class LObject : public LDataType {
 
     LObject &getLObject(const std::string &name) const {
         return *getFieldAs<LObject>(name);
+    }
+    
+    const char* getStringValue(const std::string &name) const {
+        return getFieldAs<LRawDataType>(name)->getValue().data.get();
     }
 
     int getSizeBytes() override { return size; }
