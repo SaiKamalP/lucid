@@ -19,6 +19,7 @@ class LRawDataBuffer {
 class LRawDataType : public LDataType {
   public:
     LRawDataType(const char *src, int count) {
+        value=std::make_unique<LRawDataBuffer>();
         value->size = count;
         value->data = std::make_unique<char[]>(count);
         memcpy(value->data.get(), src, count);
