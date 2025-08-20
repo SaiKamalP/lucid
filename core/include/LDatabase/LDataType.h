@@ -17,8 +17,8 @@ class LDataType {
         FLOAT_TYPE = 4,
         DOUBLE_TYPE = 5,
         BOOLEAN_TYPE = 6,
-        OBJECT_TYPE = 7,
-        RAW_DATA_TYPE = 8,
+        OBJECT_TYPE = 8,
+        RAW_DATA_TYPE = 9,
         ARRAY_TYPE = 16
     };
 
