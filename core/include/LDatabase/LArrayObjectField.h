@@ -1,21 +1,24 @@
 #pragma once
 
-#include <cstdint>
 #include <memory>
 #include <vector>
 
-#include "LDatabase/LDataType.h"
-#include "betterIO/InputStream.h"
-#include "utils/SerializationUtility.h"
+#include <betterIO/InputStream.h>
+#include <utils/SerializationUtility.h>
+
+#include "LDataType.h"
+#include "LObject.h"
 
 namespace LDatabase {
 class LArrayObjectField : public LDataType {
   public:
     LArrayObjectField() {}
 
-    void push(std::unique_ptr<LDataType> object) { objects.push_back(std::move(object)); }
+    void push(std::unique_ptr<LObject> object) {
+        objects.push_back(std::move(object));
+    }
 
-    std::unique_ptr<LDataType> &operator[](int index) { return objects[index]; }
+    std::unique_ptr<LObject> &operator[](int index) { return objects[index]; }
 
     void computeSize() override {
         size = 0;
@@ -25,13 +28,11 @@ class LArrayObjectField : public LDataType {
         }
     }
 
-    int getSizeBytes() override { return size; }
+    int getSizeBytes() override { return 4 + size; }
 
     void serialize(BetterIO::OutputStream &os) override {
         SerializationUtility::writeInt32(os, objects.size());
         for (auto &objptr : objects) {
-            Type type = objptr->getType();
-            SerializationUtility::writeByte(os, static_cast<uint8_t>(type));
             objptr->serialize(os);
         }
     }
@@ -47,14 +48,13 @@ class LArrayObjectField : public LDataType {
         auto result = std::make_unique<LArrayObjectField>();
         result->objects.resize(size);
         for (int i = 0; i < size; i++) {
-            Type type = static_cast<Type>(SerializationUtility::readByte(is));
-            result->objects[i] = LDataType::fromInputStream(is, type);
+            result->objects[i] = LObject::fromInputStream(is);
         }
         return result;
     }
 
   private:
-    std::vector<std::unique_ptr<LDataType>> objects;
+    std::vector<std::unique_ptr<LObject>> objects;
     int size;
 };
 } // namespace LDatabase
