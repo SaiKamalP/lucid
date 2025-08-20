@@ -13,7 +13,7 @@ class LArrayObjectField : public LDataType {
   public:
     LArrayObjectField() {}
 
-    void push(std::unique_ptr<LDataType> object) { objects.push_back(object); }
+    void push(std::unique_ptr<LDataType> object) { objects.push_back(std::move(object)); }
 
     std::unique_ptr<LDataType> &operator[](int index) { return objects[index]; }
 
