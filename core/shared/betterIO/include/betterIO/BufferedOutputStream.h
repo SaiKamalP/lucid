@@ -12,7 +12,7 @@ class BufferOutputStream : public OutputStream {
     BufferOutputStream(std::shared_ptr<OutputStream> os,
                        int bufferSize = 8196) {
         capacity = bufferSize;
-        buffer = new char[bufferSize];
+        buffer = std::make_unique<char[]>(bufferSize);
         current = 0;
 
         this->os = os;
@@ -29,7 +29,7 @@ class BufferOutputStream : public OutputStream {
 
         if (count <= capacity - current) {
             // fast path
-            memcpy(buffer + current, data, count);
+            memcpy(buffer.get() + current, data, count);
             current += count;
             return;
         }
@@ -40,7 +40,7 @@ class BufferOutputStream : public OutputStream {
             nonRecursiveFlush();
             int writableChunkSize = std::min(capacity, count);
 
-            memcpy(buffer, data + written, writableChunkSize);
+            memcpy(buffer.get(), data + written, writableChunkSize);
 
             current += writableChunkSize;
             count -= writableChunkSize;
@@ -53,7 +53,7 @@ class BufferOutputStream : public OutputStream {
             return;
         }
 
-        os->write(buffer, current);
+        os->write(buffer.get(), current);
         current = 0;
     }
 
@@ -65,7 +65,7 @@ class BufferOutputStream : public OutputStream {
   private:
     int capacity;
     int current;
-    char *buffer;
+    std::unique_ptr<char[]> buffer;
     std::shared_ptr<OutputStream> os;
 };
 } // namespace BetterIO
