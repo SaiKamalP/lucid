@@ -53,6 +53,11 @@ class LObject : public LDataType {
         fields[fieldName] = std::move(value);
     }
 
+    // Putting arrayFields
+    template<class T> void putField(const std::string &fieldName,std::unique_ptr<T> arrayField){
+        fields[fieldName] = std::move(arrayField);
+    }
+
     const std::unordered_map<std::string, std::unique_ptr<LDataType>> &
     getFields() const {
         return fields;
@@ -60,35 +65,35 @@ class LObject : public LDataType {
 
     // return raw value for the primitive fields
     int32_t getInt32Value(const std::string &name) const {
-        return getFieldAs<LInt32Field>(name)->getValue();
+        return get<LInt32Field>(name).getValue();
     }
 
     int64_t getInt64Value(const std::string &name) const {
-        return getFieldAs<LInt64Field>(name)->getValue();
+        return get<LInt64Field>(name).getValue();
     }
 
     float getFloatValue(const std::string &name) const {
-        return getFieldAs<LFloatField>(name)->getValue();
+        return get<LFloatField>(name).getValue();
     }
 
     double getDoubleValue(const std::string &name) const {
-        return getFieldAs<LDoubleField>(name)->getValue();
+        return get<LDoubleField>(name).getValue();
     }
 
     bool getBoolValue(const std::string &name) const {
-        return getFieldAs<LBooleanField>(name)->getValue();
+        return get<LBooleanField>(name).getValue();
     }
 
     uint8_t getByteValue(const std::string &name) const {
-        return getFieldAs<LByteField>(name)->getValue();
+        return get<LByteField>(name).getValue();
     }
 
     LObject &getLObject(const std::string &name) const {
-        return *getFieldAs<LObject>(name);
+        return get<LObject>(name);
     }
 
     const char *getStringValue(const std::string &name) const {
-        return getFieldAs<LRawDataType>(name)->getValue().data.get();
+        return get<LRawDataType>(name).getValue().data.get();
     }
 
     int getSizeBytes() override { return size; }
@@ -134,9 +139,8 @@ class LObject : public LDataType {
         return result;
     }
 
-  private:
     // getting fields
-    template <class T> T *getFieldAs(const std::string &name) const {
+    template <class T> T &get(const std::string &name) const {
         // @TODO(sai_kamal) how to handle errors?
         auto it = fields.find(name);
         // if (it == fields.end()) {
@@ -146,8 +150,10 @@ class LObject : public LDataType {
         // if (!ptr) {
         //     throw std::runtime_error("field has wrong type: " + name);
         // }
-        return ptr;
+        return *ptr;
     }
+
+  private:
 
     std::unordered_map<std::string, std::unique_ptr<LDataType>> fields;
     int size;
