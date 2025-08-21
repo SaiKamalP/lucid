@@ -8,7 +8,7 @@
 
 namespace LDatabase {
 class LDataType {
-  protected:
+  public:
     enum class Type : uint8_t {
         UNSPECIFIED_TYPE = 0,
         BYTE_TYPE = 1,
@@ -22,7 +22,6 @@ class LDataType {
         ARRAY_TYPE = 16
     };
 
-  public:
     virtual const Type getType() const = 0;
 
     virtual void serialize(BetterIO::OutputStream &os) = 0;
