@@ -18,7 +18,11 @@ class LArrayObjectField : public LDataType {
         objects.push_back(std::move(object));
     }
 
-    std::unique_ptr<LObject> &operator[](int index) { return objects[index]; }
+    int getSize() const {
+        return objects.size();
+    }
+
+    const std::unique_ptr<LObject> &operator[](int index) const { return objects[index]; }
 
     void computeSize() override {
         size = 0;
