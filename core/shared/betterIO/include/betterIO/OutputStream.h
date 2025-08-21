@@ -4,7 +4,7 @@ namespace BetterIO {
 class OutputStream {
   public:
     OutputStream() {}
-    virtual ~OutputStream() {}
+    virtual ~OutputStream() { flush(); }
 
     virtual void write(const int &byte) {}
 
