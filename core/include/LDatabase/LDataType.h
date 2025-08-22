@@ -9,17 +9,23 @@
 namespace LDatabase {
 class LDataType {
   public:
-    enum class Type : uint8_t {
-        UNSPECIFIED_TYPE = 0,
-        BYTE_TYPE = 1,
-        INT32_TYPE = 2,
-        INT64_TYPE = 3,
-        FLOAT_TYPE = 4,
-        DOUBLE_TYPE = 5,
-        BOOLEAN_TYPE = 6,
-        OBJECT_TYPE = 8,
-        RAW_DATA_TYPE = 9,
-        ARRAY_TYPE = 16
+    struct Type {
+        enum Value : uint8_t {
+            UNSPECIFIED_TYPE = 0,
+            BYTE_TYPE = 1,
+            INT32_TYPE = 2,
+            INT64_TYPE = 3,
+            FLOAT_TYPE = 4,
+            DOUBLE_TYPE = 5,
+            BOOLEAN_TYPE = 6,
+            OBJECT_TYPE = 8,
+            RAW_DATA_TYPE = 9,
+            ARRAY_TYPE = 16
+        } value;
+
+        constexpr Type(Value v) : value(v) {}
+        constexpr Type(uint8_t v) : value(static_cast<Value>(v)) {}
+        constexpr operator uint8_t() const {return static_cast<uint8_t>(value);}
     };
 
     virtual const Type getType() const = 0;
@@ -39,15 +45,11 @@ class LDataType {
     }
 
     inline constexpr static Type typeMask(const Type &type) {
-        return static_cast<Type>(
-            (uint8_t)(static_cast<uint8_t>(type) &
-                      (static_cast<uint8_t>(LDataType::Type::ARRAY_TYPE) - 1)));
+        return type & (Type::ARRAY_TYPE-1);
     }
 
     inline constexpr static Type toArrayType(const Type &type) {
-        return static_cast<Type>(
-            (static_cast<uint8_t>(type) |
-             static_cast<uint8_t>(LDataType::Type::ARRAY_TYPE)));
+        return type | LDataType::Type::ARRAY_TYPE;
     }
 };
 } // namespace LDatabase
