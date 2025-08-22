@@ -2,6 +2,7 @@
 
 #include <betterIO/InputStream.h>
 #include <betterIO/OutputStream.h>
+#include <cstring>
 #include <utils/SerializationUtility.h>
 
 #include "LDataType.h"
@@ -17,6 +18,10 @@ namespace LDatabase {
             this->numElements = count;                                         \
         }                                                                      \
                                                                                \
+        CLASS_NAME(int count, const CPP_TYPE *src) : CLASS_NAME(count) {       \
+            memcpy(&data.get()[0], src, count * sizeof(CPP_TYPE));             \
+        }                                                                      \
+                                                                               \
         int getSizeBytes() override {                                          \
             return ((int)LDataTypeSize::ENUM_TYPE##_SIZE) * numElements;       \
         }                                                                      \
@@ -30,7 +35,11 @@ namespace LDatabase {
             os.write((char *)data.get(), getSizeBytes());                      \
         }                                                                      \
                                                                                \
-        CPP_TYPE &operator[](int x) { return data[x]; }                        \
+        CPP_TYPE &operator[](int x) { return data.get()[x]; }                  \
+                                                                               \
+        CPP_TYPE *getData() { return &data.get()[0]; }                         \
+                                                                               \
+        int getCount() const { return numElements; }                           \
                                                                                \
         static std::unique_ptr<CLASS_NAME>                                     \
         fromInputStream(BetterIO::InputStream &is) {                           \

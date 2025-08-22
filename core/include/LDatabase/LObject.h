@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -8,6 +9,7 @@
 #include <utils/SerializationUtility.h>
 
 #include "LDataType.h"
+#include "LDatabase/LArrayDataFields.h"
 #include "LPrimitiveFields.h"
 #include "LRawDataType.h"
 
@@ -54,9 +56,30 @@ class LObject : public LDataType {
     }
 
     // Putting arrayFields
-    template<class T> void putField(const std::string &fieldName,std::unique_ptr<T> arrayField){
+    template <class T>
+    void putField(const std::string &fieldName, std::unique_ptr<T> arrayField) {
         fields[fieldName] = std::move(arrayField);
     }
+
+#define CREATE_ARRAY_PUT_METHOD(CPP_TYPE, NAME)                                \
+    void putField(const std::string &fieldName, const CPP_TYPE *src,           \
+                  int count) {                                                 \
+        fields[fieldName] = std::make_unique<LArray##NAME##Field>(count, src); \
+    }                                                                          \
+                                                                               \
+    template <size_t N>                                                        \
+    void putField(const std::string &fieldName,                                \
+                  const std::array<CPP_TYPE, N> &src) {                        \
+        fields[fieldName] =                                                    \
+            std::make_unique<LArray##NAME##Field>(src.size(), src.data());            \
+    }
+
+    CREATE_ARRAY_PUT_METHOD(int32_t, Int32);
+    CREATE_ARRAY_PUT_METHOD(int64_t, Int64);
+    CREATE_ARRAY_PUT_METHOD(float, Float);
+    CREATE_ARRAY_PUT_METHOD(double, Double);
+    CREATE_ARRAY_PUT_METHOD(bool, Boolean);
+#undef CREATE_ARRAY_PUT_METHOD
 
     const std::unordered_map<std::string, std::unique_ptr<LDataType>> &
     getFields() const {
@@ -154,7 +177,6 @@ class LObject : public LDataType {
     }
 
   private:
-
     std::unordered_map<std::string, std::unique_ptr<LDataType>> fields;
     int size;
 };
