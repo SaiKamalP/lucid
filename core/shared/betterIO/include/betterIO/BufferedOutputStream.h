@@ -18,6 +18,10 @@ class BufferOutputStream : public OutputStream {
         this->os = os;
     }
 
+    virtual ~BufferOutputStream(){
+        nonRecursiveFlush();
+    }
+
     void write(const int &byte) override {
         if (current >= capacity) {
             nonRecursiveFlush();
