@@ -91,5 +91,20 @@ class Transformation {
      * @return A reference to the 9-element float array (row-major).
      */
     std::array<float, 9> &getMatrix();
+
+    std::array<float, 3> matProduct(float x, float y, float z) const {
+        return {
+            matrix[0] * x + matrix[1] * y + matrix[2] * z,
+            matrix[3] * x + matrix[4] * y + matrix[5] * z,
+            matrix[6] * x + matrix[7] * y + matrix[8] * z
+        };
+    }
+
+    std::array<float, 2> transform(float x, float y) const {
+        return {
+            matrix[0] * x + matrix[1] * y + matrix[2] * 1,
+            matrix[3] * x + matrix[4] * y + matrix[5] * 1,
+        };
+    };
 };
 } // namespace Lucid
