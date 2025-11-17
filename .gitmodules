@@ -1,0 +1,3 @@
+[submodule "core/shared/renderer"]
+	path = core/shared/renderer
+	url = git@gitlab.com:lucidnotes/lrenderer.git
