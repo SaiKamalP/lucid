@@ -5,6 +5,7 @@
 
 #include <betterIO/InputStream.h>
 #include <betterIO/OutputStream.h>
+#include <utils/boxed_ptr.h>
 
 namespace LDatabase {
 class LDataType {
@@ -25,19 +26,21 @@ class LDataType {
 
         constexpr Type(Value v) : value(v) {}
         constexpr Type(uint8_t v) : value(static_cast<Value>(v)) {}
-        constexpr operator uint8_t() const {return static_cast<uint8_t>(value);}
+        constexpr operator uint8_t() const {
+            return static_cast<uint8_t>(value);
+        }
     };
 
     virtual const Type getType() const = 0;
 
-    virtual void serialize(BetterIO::OutputStream &os) = 0;
+    virtual void serialize(BetterIO::OutputStream &os) const = 0;
 
-    virtual void computeSize() {}
+    virtual void computeSize() const {}
 
-    virtual int getSizeBytes() = 0;
+    virtual int getSizeBytes() const = 0;
 
-    static std::unique_ptr<LDataType> fromInputStream(BetterIO::InputStream &is,
-                                                      const Type &type);
+    static boxed_ptr<LDataType> fromInputStream(BetterIO::InputStream &is,
+                                                const Type &type);
 
     inline constexpr static bool isArrayType(const Type &type) {
         return static_cast<uint8_t>(type) &
@@ -45,7 +48,7 @@ class LDataType {
     }
 
     inline constexpr static Type typeMask(const Type &type) {
-        return type & (Type::ARRAY_TYPE-1);
+        return type & (Type::ARRAY_TYPE - 1);
     }
 
     inline constexpr static Type toArrayType(const Type &type) {

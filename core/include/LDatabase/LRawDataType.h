@@ -6,61 +6,70 @@
 #include <betterIO/InputStream.h>
 #include <betterIO/OutputStream.h>
 #include <utils/SerializationUtility.h>
+#include <utils/boxed_ptr.h>
 
 #include "LDataType.h"
 
 namespace LDatabase {
 class LRawDataBuffer {
   public:
+    LRawDataBuffer(int size) : size(size) { data = new char[size]; }
+    LRawDataBuffer(LRawDataBuffer &&other) noexcept {
+        size = other.size;
+        data = other.data;
+        other.data = nullptr;
+        other.size = 0;
+    }
+    ~LRawDataBuffer() noexcept { delete[] data; }
+    int getSize() const { return size; }
+    char *getData() { return data; }
+
+    const char *getData() const { return data; }
+
+  private:
     int size;
-    std::unique_ptr<char[]> data;
+    char *data = nullptr;
 };
 
 class LRawDataType : public LDataType {
   public:
     LRawDataType(const char *src, int count) {
-        value=std::make_unique<LRawDataBuffer>();
-        value->size = count;
-        value->data = std::make_unique<char[]>(count);
-        memcpy(value->data.get(), src, count);
+        value = make_boxed<LRawDataBuffer>(count);
+        memcpy(value->getData(), src, count);
     }
 
-    LRawDataType(std::unique_ptr<LRawDataBuffer> data) {
-        value = std::move(data);
-    }
+    LRawDataType(boxed_ptr<LRawDataBuffer> data) { value = std::move(data); }
 
-    static std::unique_ptr<LRawDataType>
-    fromInputStream(BetterIO::InputStream &is) {
+    static boxed_ptr<LRawDataType> fromInputStream(BetterIO::InputStream &is) {
         int size = SerializationUtility::readInt32(is);
-        auto rawDataBuffer = std::make_unique<LRawDataBuffer>();
-        rawDataBuffer->size = size;
-        rawDataBuffer->data = std::make_unique<char[]>(size);
-        is.read(rawDataBuffer->data.get(), size);
+        auto rawDataBuffer = make_boxed<LRawDataBuffer>(size);
+        is.read(rawDataBuffer->getData(), size);
 
-        return std::make_unique<LRawDataType>(std::move(rawDataBuffer));
+        return make_boxed<LRawDataType>(std::move(rawDataBuffer));
     }
 
+    const LRawDataBuffer &getValue() const { return *value; }
     LRawDataBuffer &getValue() { return *value; }
 
-    void setValue(std::unique_ptr<LRawDataBuffer> data) {
+    void setValue(boxed_ptr<LRawDataBuffer> data) {
         this->value = std::move(data);
     }
 
-    int getSizeBytes() override {
+    int getSizeBytes() const override {
         //@TODO(sai_kamal) magic number
-        return 4 + value->size;
+        return 4 + value->getSize();
     }
 
     const Type getType() const override {
         return LDataType::Type::RAW_DATA_TYPE;
     }
 
-    void serialize(BetterIO::OutputStream &os) override {
-        SerializationUtility::writeInt32(os, value->size);
-        os.write(value->data.get(), value->size);
+    void serialize(BetterIO::OutputStream &os) const override {
+        SerializationUtility::writeInt32(os, value->getSize());
+        os.write(value->getData(), value->getSize());
     }
 
   private:
-    std::unique_ptr<LRawDataBuffer> value;
+    boxed_ptr<LRawDataBuffer> value;
 };
 } // namespace LDatabase

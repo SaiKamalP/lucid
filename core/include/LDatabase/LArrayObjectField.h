@@ -8,33 +8,34 @@
 
 #include "LDataType.h"
 #include "LObject.h"
+#include "utils/boxed_ptr.h"
 
 namespace LDatabase {
 class LArrayObjectField : public LDataType {
   public:
     LArrayObjectField() {}
 
-    void push(std::unique_ptr<LObject> object) {
+    void push(boxed_ptr<LObject> object) {
         objects.push_back(std::move(object));
     }
 
-    int getSize() const {
-        return objects.size();
+    int getSize() const { return objects.size(); }
+
+    const boxed_ptr<LObject> &operator[](int index) const {
+        return objects[index];
     }
 
-    const std::unique_ptr<LObject> &operator[](int index) const { return objects[index]; }
-
-    void computeSize() override {
-        size = 0;
+    void computeSize() const override {
+        cachedSize = 0;
         for (auto &objptr : objects) {
             objptr->computeSize();
-            size += objptr->getSizeBytes();
+            cachedSize += objptr->getSizeBytes();
         }
     }
 
-    int getSizeBytes() override { return 4 + size; }
+    int getSizeBytes() const override { return 4 + cachedSize; }
 
-    void serialize(BetterIO::OutputStream &os) override {
+    void serialize(BetterIO::OutputStream &os) const override {
         SerializationUtility::writeInt32(os, objects.size());
         for (auto &objptr : objects) {
             objptr->serialize(os);
@@ -45,11 +46,11 @@ class LArrayObjectField : public LDataType {
         return toArrayType(LDataType::Type::OBJECT_TYPE);
     }
 
-    static std::unique_ptr<LArrayObjectField>
+    static boxed_ptr<LArrayObjectField>
     fromInputStream(BetterIO::InputStream &is) {
         int size = SerializationUtility::readInt32(is);
 
-        auto result = std::make_unique<LArrayObjectField>();
+        auto result = make_boxed<LArrayObjectField>();
         result->objects.resize(size);
         for (int i = 0; i < size; i++) {
             result->objects[i] = LObject::fromInputStream(is);
@@ -58,7 +59,7 @@ class LArrayObjectField : public LDataType {
     }
 
   private:
-    std::vector<std::unique_ptr<LObject>> objects;
-    int size;
+    std::vector<boxed_ptr<LObject>> objects;
+    mutable int cachedSize;
 };
 } // namespace LDatabase

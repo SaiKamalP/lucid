@@ -14,74 +14,73 @@
 #include "LRawDataType.h"
 
 #include <betterIO/InputStream.h>
+#include <utils/boxed_ptr.h>
 
 namespace LDatabase {
 class LObject : public LDataType {
   public:
     void putField(const std::string &filedName, int32_t value) {
-        fields[filedName] = std::make_unique<LInt32Field>(value);
+        fields[filedName] = make_boxed<LInt32Field>(value);
     }
 
     void putField(const std::string &filedName, int64_t value) {
-        fields[filedName] = std::make_unique<LInt64Field>(value);
+        fields[filedName] = make_boxed<LInt64Field>(value);
     }
 
     void putBooleanField(const std::string &filedName, bool value) {
         // Method name different because c++ thinks
         // putField("key","stringValue"); is a call to bool type as value insted
         // of string type
-        fields[filedName] = std::make_unique<LBooleanField>(value);
+        fields[filedName] = make_boxed<LBooleanField>(value);
     }
 
     void putField(const std::string &filedName, float value) {
-        fields[filedName] = std::make_unique<LFloatField>(value);
+        fields[filedName] = make_boxed<LFloatField>(value);
     }
 
     void putField(const std::string &filedName, double value) {
-        fields[filedName] = std::make_unique<LDoubleField>(value);
+        fields[filedName] = make_boxed<LDoubleField>(value);
     }
 
     void putField(const std::string &filedName, uint8_t value) {
-        fields[filedName] = std::make_unique<LByteField>(value);
+        fields[filedName] = make_boxed<LByteField>(value);
     }
 
     void putField(const std::string &filedName, const std::string &value) {
         fields[filedName] =
-            std::make_unique<LRawDataType>(value.c_str(), value.size());
+            make_boxed<LRawDataType>(value.c_str(), value.size());
     }
 
-    void putField(const std::string &fieldName,
-                  std::unique_ptr<LObject> value) {
+    void putField(const std::string &fieldName, boxed_ptr<LObject> value) {
         fields[fieldName] = std::move(value);
     }
 
     // Putting arrayFields
     template <class T>
-    void putField(const std::string &fieldName, std::unique_ptr<T> arrayField) {
+    void putField(const std::string &fieldName, boxed_ptr<T> arrayField) {
         fields[fieldName] = std::move(arrayField);
     }
 
 #define CREATE_ARRAY_PUT_METHOD(CPP_TYPE, NAME)                                \
     void putField(const std::string &fieldName, const CPP_TYPE *src,           \
                   int count) {                                                 \
-        fields[fieldName] = std::make_unique<LArray##NAME##Field>(count, src); \
+        fields[fieldName] = make_boxed<LArray##NAME##Field>(count, src);       \
     }                                                                          \
                                                                                \
     template <size_t N>                                                        \
     void putField(const std::string &fieldName,                                \
                   const std::array<CPP_TYPE, N> &src) {                        \
         fields[fieldName] =                                                    \
-            std::make_unique<LArray##NAME##Field>(src.size(), src.data());            \
+            make_boxed<LArray##NAME##Field>(src.size(), src.data());           \
     }
 
     CREATE_ARRAY_PUT_METHOD(int32_t, Int32);
     CREATE_ARRAY_PUT_METHOD(int64_t, Int64);
     CREATE_ARRAY_PUT_METHOD(float, Float);
     CREATE_ARRAY_PUT_METHOD(double, Double);
-    CREATE_ARRAY_PUT_METHOD(bool, Boolean);
 #undef CREATE_ARRAY_PUT_METHOD
 
-    const std::unordered_map<std::string, std::unique_ptr<LDataType>> &
+    const std::unordered_map<std::string, boxed_ptr<LDataType>> &
     getFields() const {
         return fields;
     }
@@ -111,20 +110,20 @@ class LObject : public LDataType {
         return get<LByteField>(name).getValue();
     }
 
-    LObject &getLObject(const std::string &name) const {
+    const LObject &getLObject(const std::string &name) const {
         return get<LObject>(name);
     }
 
     const char *getStringValue(const std::string &name) const {
-        return get<LRawDataType>(name).getValue().data.get();
+        return get<LRawDataType>(name).getValue().getData();
     }
 
-    int getSizeBytes() override { return size; }
+    int getSizeBytes() const override { return size; }
 
-    void computeSize() override {
+    void computeSize() const override {
         size = 0;
         for (auto &field : fields) {
-            std::unique_ptr<LDataType> &data = field.second;
+            const boxed_ptr<LDataType> &data = field.second;
             data->computeSize();
             size += data->getSizeBytes();
         }
@@ -132,21 +131,21 @@ class LObject : public LDataType {
 
     const Type getType() const override { return LDataType::Type::OBJECT_TYPE; }
 
-    void serialize(BetterIO::OutputStream &os) override {
+    void serialize(BetterIO::OutputStream &os) const override {
         SerializationUtility::writeInt16(os, fields.size());
 
         for (auto &field : fields) {
             const std::string &fieldName = field.first;
             SerializationUtility::writeShortString(os, fieldName);
 
-            const std::unique_ptr<LDataType> &data = field.second;
+            const boxed_ptr<LDataType> &data = field.second;
             SerializationUtility::writeByte(os, (uint8_t)data->getType());
             data->serialize(os);
         }
     }
 
-    static std::unique_ptr<LObject> fromInputStream(BetterIO::InputStream &is) {
-        std::unique_ptr<LObject> result = std::make_unique<LObject>();
+    static boxed_ptr<LObject> fromInputStream(BetterIO::InputStream &is) {
+        boxed_ptr<LObject> result = make_boxed<LObject>();
 
         int num_fields = SerializationUtility::readInt16(is);
         for (int i = 0; i < num_fields; i++) {
@@ -163,13 +162,13 @@ class LObject : public LDataType {
     }
 
     // getting fields
-    template <class T> T &get(const std::string &name) const {
+    template <class T> const T &get(const std::string &name) const {
         // @TODO(sai_kamal) how to handle errors?
         auto it = fields.find(name);
         // if (it == fields.end()) {
         //     throw std::runtime_error("field not found: " + name);
         // }
-        auto *ptr = dynamic_cast<T *>(it->second.get());
+        auto *ptr = dynamic_cast<const T *>(it->second.get());
         // if (!ptr) {
         //     throw std::runtime_error("field has wrong type: " + name);
         // }
@@ -177,7 +176,7 @@ class LObject : public LDataType {
     }
 
   private:
-    std::unordered_map<std::string, std::unique_ptr<LDataType>> fields;
-    int size;
+    std::unordered_map<std::string, boxed_ptr<LDataType>> fields;
+    mutable int size;
 };
 } // namespace LDatabase

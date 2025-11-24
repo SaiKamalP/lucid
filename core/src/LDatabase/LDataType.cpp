@@ -1,15 +1,15 @@
-#include <LDatabase/LRawDataType.h>
-#include <LDatabase/LPrimitiveFields.h>
 #include <LDatabase/LArrayDataFields.h>
 #include <LDatabase/LArrayObjectField.h>
+#include <LDatabase/LPrimitiveFields.h>
+#include <LDatabase/LRawDataType.h>
 
 #include <LDatabase/LObject.h>
 
 namespace LDatabase {
 
-std::unique_ptr<LDataType> LDataType::fromInputStream(BetterIO::InputStream &is,
-                                                      const Type &type) {
-    std::unique_ptr<LDataType> field;
+boxed_ptr<LDataType> LDataType::fromInputStream(BetterIO::InputStream &is,
+                                                const Type &type) {
+    boxed_ptr<LDataType> field;
 
     if (isArrayType(type)) {
         switch (typeMask(type)) {
@@ -22,16 +22,12 @@ std::unique_ptr<LDataType> LDataType::fromInputStream(BetterIO::InputStream &is,
         case Type::FLOAT_TYPE:
             field = LArrayFloatField::fromInputStream(is);
             break;
-        case Type::BOOLEAN_TYPE:
-            field = LArrayBooleanField::fromInputStream(is);
-            break;
         case Type::OBJECT_TYPE:
             field = LArrayObjectField::fromInputStream(is);
             break;
         default:
-                // TODO(sai_kamal) throw an error?
+            // TODO(sai_kamal) throw an error?
             break;
-
         }
         return field;
     }
