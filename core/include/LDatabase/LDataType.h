@@ -31,6 +31,8 @@ class LDataType {
         }
     };
 
+    virtual ~LDataType() = default;
+
     virtual const Type getType() const = 0;
 
     virtual void serialize(BetterIO::OutputStream &os) const = 0;
