@@ -49,6 +49,8 @@ template <class T> class boxed_ptr {
 
     const T *get() const noexcept { return mPtr; }
 
+    explicit operator bool() const { return mPtr; }
+
     /**
      * Gets unique_ptr out underlying object,
      * after this operation, object is no longer owned by this class
