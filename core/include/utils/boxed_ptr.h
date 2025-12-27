@@ -1,7 +1,9 @@
 #pragma once
 
+#include "utils/shared_boxed_ptr.h"
 #include <memory>
 #include <utility>
+
 /**
  * This is kind of unique pointer but its not
  * 1. This is a pure owning pointer, it owns only one object and you can't make
@@ -60,6 +62,14 @@ template <class T> class boxed_ptr {
      */
     std::unique_ptr<T> moveTo_unique_ptr() {
         return std::unique_ptr<T>(std::exchange(mPtr, nullptr));
+    }
+
+    /**
+     * Gets shared_boxed_ptr out underlying object,
+     * after this operation, object is no longer owned by this class
+     */
+    shared_boxed_ptr<T> moveTo_shared_boxed_ptr() {
+        return shared_boxed_ptr<T>(std::exchange(mPtr, nullptr));
     }
 
     template <class> friend class boxed_ptr;
