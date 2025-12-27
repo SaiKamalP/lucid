@@ -15,7 +15,12 @@ target_include_directories(lDatabase
 
 target_link_libraries(lDatabase PUBLIC betterIO)
 
-add_library(lucid_core src/dummy.cpp)
+add_library(
+  lucid_core
+  ./src/data/LNotebookData.cpp ./src/data/LSectionData.cpp
+  ./src/data/LPageData.cpp ./src/data/LSectionMetadata.cpp
+  ./src/data/LPageMetadata.cpp ./src/data/drawables/LDrawableData.cpp)
+
 target_link_libraries(lucid_core PUBLIC betterIO lRenderer lDatabase)
 target_include_directories(lucid_core
                            PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include/)
