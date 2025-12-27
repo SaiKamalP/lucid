@@ -5,14 +5,7 @@
 #include <utility>
 
 /**
- * This is kind of unique pointer but its not
- * 1. This is a pure owning pointer, it owns only one object and you can't make
- * it point to something else
- * 2. That said, location of the underlying object need not always be same
- * 2.1. In case of move assignment it optimizes by stealing other pointer object
- * 3. Killer feature: It propogates const
- * 3.1. If you cast this pointer to const, underlying object will also become
- * const
+ * This is a unique pointer but it propogates const to underlying object
  */
 template <class T> class boxed_ptr {
     static_assert(!std::is_array_v<T>,
