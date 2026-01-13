@@ -114,8 +114,10 @@ class LObject : public LDataType {
         return get<LObject>(name);
     }
 
-    const char *getStringValue(const std::string &name) const {
-        return get<LRawDataType>(name).getValue().getData();
+    const std::string_view getStringValue(const std::string &name) const {
+        auto &rawData = get<LRawDataType>(name);
+        return std::string_view(rawData.getValue().getData(),
+                                rawData.getValue().getSize());
     }
 
     LObject &getLObject(const std::string &name) { return get<LObject>(name); }
