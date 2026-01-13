@@ -118,6 +118,8 @@ class LObject : public LDataType {
         return get<LRawDataType>(name).getValue().getData();
     }
 
+    LObject &getLObject(const std::string &name) { return get<LObject>(name); }
+
     int getSizeBytes() const override { return size; }
 
     void computeSize() const override {
@@ -169,6 +171,20 @@ class LObject : public LDataType {
         //     throw std::runtime_error("field not found: " + name);
         // }
         auto *ptr = dynamic_cast<const T *>(it->second.get());
+        // if (!ptr) {
+        //     throw std::runtime_error("field has wrong type: " + name);
+        // }
+        return *ptr;
+    }
+
+    // getting fields
+    template <class T> T &get(const std::string &name) {
+        // @TODO(sai_kamal) how to handle errors?
+        auto it = fields.find(name);
+        // if (it == fields.end()) {
+        //     throw std::runtime_error("field not found: " + name);
+        // }
+        auto *ptr = dynamic_cast<T *>(it->second.get());
         // if (!ptr) {
         //     throw std::runtime_error("field has wrong type: " + name);
         // }
