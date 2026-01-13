@@ -38,6 +38,7 @@ namespace LDatabase {
         }                                                                      \
                                                                                \
         CPP_TYPE &operator[](int x) { return data[x]; }                        \
+        const CPP_TYPE &operator[](int x) const { return data[x]; }            \
                                                                                \
         CPP_TYPE *getData() { return &data[0]; }                               \
         const CPP_TYPE *getData() const { return &data[0]; }                   \
